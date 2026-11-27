@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citroën C-Elysée 1.6 — Симулятор та калькулятор поїздки</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#161e2e',
+                            925: '#0c121e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Кастомні стилі для повзунків у стилі автомобільної приладової панелі (сумісні з Chrome, Edge, Safari, Firefox) */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #334155;
+            cursor: pointer;
+            outline: none;
+            margin: 8px 0;
+        }
+        /* WebKit (Chrome, Edge, Safari) */
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f97316;
+            border: 2px solid #ffffff;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background-color: #fb923c;
+        }
+        /* Firefox */
+        input[type="range"]::-moz-range-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #334155;
+        }
+        input[type="range"]::-moz-range-progress {
+            height: 8px;
+            border-radius: 999px;
+            background: #f97316;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f97316;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.6);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.15);
+            background-color: #fb923c;
+        }
+
+        /* Синій акцент для повзунка Авто Б */
+        input[type="range"].range-blue::-webkit-slider-thumb {
+            background: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+        }
+        input[type="range"].range-blue::-webkit-slider-thumb:hover {
+            background-color: #7dd3fc;
+        }
+        input[type="range"].range-blue::-moz-range-progress {
+            background: #38bdf8;
+        }
+        input[type="range"].range-blue::-moz-range-thumb {
+            background: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+        }
+        input[type="range"].range-blue::-moz-range-thumb:hover {
+            background-color: #7dd3fc;
+        }
+
+        /* Приховування стрілок у числових інпутах */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-sky-500 selection:text-white">
+
+    <!-- Верхня панель навігації / Бортовий заголовок -->
+    <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!-- Логотип у стилі шевронів Citroën -->
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 11 12 5 18 11"></polyline>
+                        <polyline points="6 18 12 12 18 18"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Citroën C-Elysée <span class="text-orange-400">1.6 VTi</span></h1>
+                        <span id="headerSpecsBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">115 к.с. • 5-МКПП • Бак 50 л</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Інженерний симулятор витрат часу, пального та бюджету поїздки</p>
+                </div>
+            </div>
+
+            <!-- Перемикач режиму: Одне авто vs Порівняння двох авто -->
+            <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button id="btnModeSingle" onclick="setMode('single')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-orange-500 text-white shadow">
+                    Одне авто
+                </button>
+                <button id="btnModeCompare" onclick="setMode('compare')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+                    <span>Порівняння (А vs Б)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основний контейнер -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- ЛІВА КОЛОНКА: Панель налаштувань та параметрів (5 колонок на десктопі) -->
+        <section class="lg:col-span-5 space-y-5">
+
+            <!-- 1. Маршрут та відстань -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                        1. Маршрут та відстань
+                    </h2>
+                    <span id="routeBadge" class="text-xs font-mono text-sky-400 bg-sky-950/60 border border-sky-800/50 px-2 py-0.5 rounded-md">Харків — Львів</span>
+                </div>
+
+                <!-- Швидкі пресети маршрутів -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+                    <button onclick="selectRoute(1025, 'Харків — Львів')" class="route-preset active-preset px-2.5 py-2 rounded-xl text-xs font-medium bg-orange-500/20 border border-orange-500 text-orange-300 transition text-center">
+                        Харків–Львів<br><span class="font-mono text-[11px] opacity-80">1025 км</span>
+                    </button>
+                    <button onclick="selectRoute(480, 'Харків — Київ')" class="route-preset px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-slate-300 hover:border-slate-500 transition text-center">
+                        Харків–Київ<br><span class="font-mono text-[11px] opacity-70">480 км</span>
+                    </button>
+                    <button onclick="selectRoute(475, 'Київ — Одеса')" class="route-preset px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-slate-300 hover:border-slate-500 transition text-center">
+                        Київ–Одеса<br><span class="font-mono text-[11px] opacity-70">475 км</span>
+                    </button>
+                    <button onclick="selectRoute(795, 'Львів — Одеса')" class="route-preset px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-slate-300 hover:border-slate-500 transition text-center">
+                        Львів–Одеса<br><span class="font-mono text-[11px] opacity-70">795 км</span>
+                    </button>
+                </div>
+
+                <!-- Повзунок та інпут відстані -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <label for="distanceSlider" class="text-xs text-slate-400">Дистанція поїздки:</label>
+                        <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1">
+                            <input type="number" id="distanceInput" min="20" max="5000" value="1025" class="w-16 bg-transparent text-right font-mono font-bold text-sm text-white focus:outline-none">
+                            <span class="text-xs text-slate-400">км</span>
+                        </div>
+                    </div>
+                    <input type="range" id="distanceSlider" min="50" max="2500" step="5" value="1025" class="w-full">
+                </div>
+            </div>
+
+            <!-- 2. Швидкісний режим та дорожні умови -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    2. Швидкість та трафік
+                </h2>
+
+                <!-- Швидкість Авто А -->
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-semibold text-orange-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                            <span id="labelSpeedA">Крейсерська швидкість</span>
+                        </span>
+                        <div class="flex items-baseline gap-1">
+                            <span id="speedAVal" class="font-mono text-xl font-extrabold text-white">90</span>
+                            <span class="text-xs text-slate-400">км/год</span>
+                        </div>
+                    </div>
+                    <input type="range" id="speedASlider" min="60" max="170" step="5" value="90" class="w-full">
+                    <div class="flex justify-between text-[11px] text-slate-500 font-mono">
+                        <span>60</span>
+                        <span>90 (Еко)</span>
+                        <span>110</span>
+                        <span>130</span>
+                        <span>170</span>
+                    </div>
+                </div>
+
+                <!-- Швидкість Авто Б (видима лише в режимі порівняння) -->
+                <div id="speedBContainer" class="hidden bg-slate-950/70 border border-sky-500/30 rounded-xl p-3.5 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-semibold text-sky-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                            Авто Б: Крейсерська швидкість
+                        </span>
+                        <div class="flex items-baseline gap-1">
+                            <span id="speedBVal" class="font-mono text-xl font-extrabold text-sky-400">130</span>
+                            <span class="text-xs text-slate-400">км/год</span>
+                        </div>
+                    </div>
+                    <input type="range" id="speedBSlider" min="60" max="170" step="5" value="130" class="w-full range-blue">
+                    <div class="flex justify-between text-[11px] text-slate-500 font-mono">
+                        <span>60</span>
+                        <span>90</span>
+                        <span>110</span>
+                        <span>130</span>
+                        <span>170</span>
+                    </div>
+                </div>
+
+                <!-- Дорожні умови / Коефіцієнт трафіку -->
+                <div class="space-y-1.5">
+                    <label class="text-xs text-slate-400 block">Дорожні умови (впливає на реальну середню швидкість):</label>
+                    <select id="roadCondition" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-orange-500">
+                        <option value="ideal">Автобан / Вільна траса (коеф. середньої швидкості ~0.92)</option>
+                        <option value="ukraine" selected>Звичайна траса України (села, фури, обгони ~0.80)</option>
+                        <option value="heavy">Складний трафік / Ремонти / Погане покриття (~0.68)</option>
+                    </select>
+                </div>
+
+                <!-- Зупинки на відпочинок/каву -->
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1">Планові зупинки (кава/туалет):</label>
+                        <select id="stopsCount" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500">
+                            <option value="0">0 зупинок (нон-стоп)</option>
+                            <option value="1">1 зупинка</option>
+                            <option value="2" selected>2 зупинки</option>
+                            <option value="3">3 зупинки</option>
+                            <option value="4">4 зупинки</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 block mb-1">Тривалість 1 зупинки:</label>
+                        <select id="stopDuration" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500">
+                            <option value="10">10 хв (швидка)</option>
+                            <option value="15">15 хв (кава)</option>
+                            <option value="20" selected>20 хв (стандарт)</option>
+                            <option value="30">30 хв (обід)</option>
+                            <option value="45">45 хв (довгий відпочинок)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Навантаження, Кондиціонер та Пальне -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    3. Навантаження, Клімат та Пальне
+                </h2>
+
+                <!-- Пасажири по 75 кг -->
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs text-slate-300">Людей в авто (по 75 кг кожен):</span>
+                        <span id="passengersLabel" class="text-xs font-mono font-bold text-orange-400">1 особа (Тільки водій • 75 кг)</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-2">
+                        <button onclick="setPassengers(1)" class="pass-btn py-2 rounded-xl text-xs font-bold bg-orange-500 text-white border border-orange-400 transition">1 ос.</button>
+                        <button onclick="setPassengers(2)" class="pass-btn py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition">2 ос.</button>
+                        <button onclick="setPassengers(3)" class="pass-btn py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition">3 ос.</button>
+                        <button onclick="setPassengers(4)" class="pass-btn py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition">4 ос.</button>
+                        <button onclick="setPassengers(5)" class="pass-btn py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition">5 ос.</button>
+                    </div>
+                </div>
+
+                <!-- Багаж -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label for="cargoSlider" class="text-xs text-slate-300">Вага багажу в багажнику (об'єм 506 л):</label>
+                        <span id="cargoVal" class="font-mono text-xs font-bold text-white">20 кг</span>
+                    </div>
+                    <input type="range" id="cargoSlider" min="0" max="200" step="10" value="20" class="w-full">
+                </div>
+
+                <!-- Перемикач Кондиціонера (A/C) -->
+                <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+                    <div class="flex items-center gap-3">
+                        <div id="acIconBox" class="w-9 h-9 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m0-18l-4 4m4-4l4 4m-4 14l-4-4m4 4l4-4M3 12h18M3 12l4-4m-4 4l4 4m14-4l-4-4m4 4l-4 4"></path></svg>
+                        </div>
+                        <div>
+                            <div class="text-xs sm:text-sm font-semibold text-white">Кондиціонер (A/C)</div>
+                            <div id="acStatusText" class="text-[11px] text-slate-400">Вимкнено (без додаткового навантаження)</div>
+                        </div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="acToggle" class="sr-only peer">
+                        <div class="w-12 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
+                    </label>
+                </div>
+
+                <!-- Стиль водіння / Обгони -->
+                <div class="space-y-1.5">
+                    <label class="text-xs text-slate-400 block">Манера їзди та обгони:</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setDrivingStyle('eco')" class="style-btn py-2 px-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 transition">Плавний</button>
+                        <button onclick="setDrivingStyle('normal')" class="style-btn py-2 px-2 rounded-xl text-xs font-semibold bg-orange-500 text-white border border-orange-400 transition">Звичайний</button>
+                        <button onclick="setDrivingStyle('sport')" class="style-btn py-2 px-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 transition">Агресивний</button>
+                    </div>
+                </div>
+
+                <!-- Тип пального та ціна -->
+                <div class="space-y-3 pt-1">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Тип пального:</label>
+                            <select id="fuelType" onchange="onFuelTypeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-orange-500">
+                                <option value="a95" selected>Бензин А-95 (бак 50 л)</option>
+                                <option value="a95p">Бензин А-95+ (бак 50 л)</option>
+                                <option value="lpg">Газ ГБО (+16%, балон 42 л)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 block mb-1">Ціна за літр (грн):</label>
+                            <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl px-3 py-2">
+                                <input type="number" id="fuelPrice" step="0.5" min="20" max="120" value="58.0" class="w-full bg-transparent font-mono font-bold text-sm text-white focus:outline-none">
+                                <span class="text-xs text-slate-400 ml-1">₴</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <input type="range" id="fuelPriceSlider" min="20" max="120" step="0.5" value="58.0" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ПРАВА КОЛОНКА: Приладова панель результатів та аналітика (7 колонок на десктопі) -->
+        <section class="lg:col-span-7 space-y-5">
+
+            <!-- БЛОК РЕЗУЛЬТАТІВ: РЕЖИМ ОДНОГО АВТО -->
+            <div id="singleResultsPanel" class="space-y-5">
+                <!-- 4 головні картки телеметрії -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                    <!-- Реальний час у дорозі -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-sky-500/5 rounded-bl-full"></div>
+                        <div class="text-xs text-slate-400 font-medium mb-1">Реальний час</div>
+                        <div id="resRealTime" class="font-mono text-xl sm:text-2xl font-extrabold text-white">13г 42хв</div>
+                        <div id="resPureTime" class="text-[11px] text-slate-400 mt-1">Чистий: 11г 23хв</div>
+                    </div>
+
+                    <!-- Середня витрата -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                        <div class="text-xs text-slate-400 font-medium mb-1">Витрата пального</div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="resConsumption" class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-400">5.7</span>
+                            <span class="text-xs text-slate-400">л/100</span>
+                        </div>
+                        <div id="resTotalLiters" class="text-[11px] text-slate-400 mt-1">Всього: 58.4 л</div>
+                    </div>
+
+                    <!-- Вартість поїздки -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                        <div class="text-xs text-slate-400 font-medium mb-1">Бюджет пального</div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="resTotalCost" class="font-mono text-xl sm:text-2xl font-extrabold text-amber-400">3 300</span>
+                            <span class="text-xs text-slate-400">грн</span>
+                        </div>
+                        <div id="resCostPerPerson" class="text-[11px] text-slate-400 mt-1">3 300 грн / пасажир</div>
+                    </div>
+
+                    <!-- Оберти двигуна (Тахометр) -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
+                        <div class="text-xs text-slate-400 font-medium mb-1">Оберти (5-та пер.)</div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="resRpm" class="font-mono text-xl sm:text-2xl font-extrabold text-sky-400">2 500</span>
+                            <span class="text-xs text-slate-400">об/хв</span>
+                        </div>
+                        <div id="resComfortLevel" class="text-[11px] text-emerald-400 mt-1">Комфортно та тихо</div>
+                    </div>
+                </div>
+
+                <!-- Детальна телеметрія бортового комп'ютера -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Телеметрія Citroën C-Elysée 1.6 VTi</h3>
+                        <span id="telemetryWeightBadge" class="text-xs font-mono bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg">Повна маса: 1 260 кг</span>
+                    </div>
+
+                    <!-- Шкала тахометра та навантаження двигуна -->
+                    <div class="mb-5">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-400">Навантаження на двигун EC5 (115 к.с.) та аеродинамічний опір:</span>
+                            <span id="rpmZoneLabel" class="font-semibold text-emerald-400">Оптимальна зона</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                            <div id="rpmBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-sky-500 to-amber-500 transition-all duration-300" style="width: 45%;"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                            <span>1500 об/хв</span>
+                            <span>2500 (Економ)</span>
+                            <span>3500 (Крейсер)</span>
+                            <span>4500+ (Шумно)</span>
+                        </div>
+                    </div>
+
+                    <!-- Сітка додаткових показників -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+                        <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                            <span class="text-slate-400 block mb-1">Реальна середня швидкість</span>
+                            <span id="detailAvgSpeed" class="font-mono text-base font-bold text-white">76.5 км/год</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                            <span id="detailRangeLabel" class="text-slate-400 block mb-1">Запас ходу на 1 баку (45 л*)</span>
+                            <span id="detailRange" class="font-mono text-base font-bold text-sky-400">789 км</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                            <span class="text-slate-400 block mb-1">Дозаправок в дорозі</span>
+                            <span id="detailRefuels" class="font-mono text-base font-bold text-white">1 дозаправка (+15 хв)</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                            <span class="text-slate-400 block mb-1">Час суто в русі (з трафіком)</span>
+                            <span id="detailDriveTime" class="font-mono text-base font-bold text-white">12г 50хв</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                            <span class="text-slate-400 block mb-1">Час на зупинки та АЗС</span>
+                            <span id="detailStopsTime" class="font-mono text-base font-bold text-white">52 хв</span>
+                        </div>
+                        <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                            <span class="text-slate-400 block mb-1">Вплив A/C та завантаження</span>
+                            <span id="detailLoadPenalty" class="font-mono text-base font-bold text-amber-400">+0.12 л/100 км</span>
+                        </div>
+                    </div>
+                    <p id="tankFootnote" class="text-[11px] text-slate-500 mt-3">* Розрахунок дозаправок враховує 45 літрів корисного об'єму бака (50 л загальний об'єм мінус 5 л резерву).</p>
+                </div>
+            </div>
+
+            <!-- БЛОК РЕЗУЛЬТАТІВ: РЕЖИМ ПОРІВНЯННЯ (АВТО А vs АВТО Б) -->
+            <div id="compareResultsPanel" class="hidden space-y-5">
+                <!-- Картка головного висновку порівняння -->
+                <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-sky-950/40 border border-sky-500/30 rounded-2xl p-5 shadow-xl">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">Підсумок порівняння: Авто Б відносно Авто А</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+                            <div class="text-xs text-slate-400">Різниця у часі прибуття</div>
+                            <div id="cmpTimeDiff" class="font-mono text-xl font-extrabold text-emerald-400 mt-1">-2г 48хв</div>
+                            <div id="cmpTimeSub" class="text-[11px] text-slate-400 mt-0.5">Авто Б приїде швидше</div>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+                            <div class="text-xs text-slate-400">Різниця у витраті пального</div>
+                            <div id="cmpFuelDiff" class="font-mono text-xl font-extrabold text-amber-400 mt-1">+21.4 л</div>
+                            <div id="cmpCostDiff" class="text-[11px] text-amber-300/80 mt-0.5">+1 209 грн переплати</div>
+                        </div>
+                        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+                            <div class="text-xs text-slate-400">Ціна 1 зекономленої години</div>
+                            <div id="cmpHourPrice" class="font-mono text-xl font-extrabold text-white mt-1">432 грн/год</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Вартість виграного часу</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Порівняльна таблиця -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-950 border-b border-slate-800 text-xs uppercase text-slate-400">
+                                    <th class="py-3.5 px-4 font-semibold">Показник</th>
+                                    <th class="py-3.5 px-4 font-bold text-orange-400">Авто А (<span id="tblSpeedA">90</span> км/год)</th>
+                                    <th class="py-3.5 px-4 font-bold text-sky-400">Авто Б (<span id="tblSpeedB">130</span> км/год)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+                                <tr>
+                                    <td class="py-3 px-4 text-slate-300">Чистий час (математичний)</td>
+                                    <td id="tblPureA" class="py-3 px-4 font-mono font-semibold text-white">11г 23хв</td>
+                                    <td id="tblPureB" class="py-3 px-4 font-mono font-semibold text-white">7г 53хв</td>
+                                </tr>
+                                <tr class="bg-slate-800/20">
+                                    <td class="py-3 px-4 text-slate-200 font-medium">Реальний час (трафік + зупинки + АЗС)</td>
+                                    <td id="tblRealA" class="py-3 px-4 font-mono font-bold text-orange-400">13г 42хв</td>
+                                    <td id="tblRealB" class="py-3 px-4 font-mono font-bold text-sky-400">10г 54хв</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4 text-slate-300">Реальна середня швидкість</td>
+                                    <td id="tblAvgA" class="py-3 px-4 font-mono text-slate-200">76.5 км/год</td>
+                                    <td id="tblAvgB" class="py-3 px-4 font-mono text-slate-200">98.2 км/год</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4 text-slate-300">Оберти двигуна (5-та передача)</td>
+                                    <td id="tblRpmA" class="py-3 px-4 font-mono text-slate-200">2 500 об/хв</td>
+                                    <td id="tblRpmB" class="py-3 px-4 font-mono text-slate-200">3 615 об/хв</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4 text-slate-300">Середня витрата пального</td>
+                                    <td id="tblConsA" class="py-3 px-4 font-mono font-semibold text-emerald-400">5.7 л/100км</td>
+                                    <td id="tblConsB" class="py-3 px-4 font-mono font-semibold text-sky-400">7.8 л/100км</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4 text-slate-300">Загалом витрачено пального</td>
+                                    <td id="tblLitA" class="py-3 px-4 font-mono text-white">58.4 л</td>
+                                    <td id="tblLitB" class="py-3 px-4 font-mono text-white">80.0 л</td>
+                                </tr>
+                                <tr>
+                                    <td id="tblRefLabel" class="py-3 px-4 text-slate-300">Дозаправок в дорозі (бак 50 л)</td>
+                                    <td id="tblRefA" class="py-3 px-4 font-mono text-slate-300">1</td>
+                                    <td id="tblRefB" class="py-3 px-4 font-mono text-slate-300">2</td>
+                                </tr>
+                                <tr class="bg-slate-800/30">
+                                    <td class="py-3.5 px-4 text-white font-bold">Загальна вартість пального</td>
+                                    <td id="tblCostA" class="py-3.5 px-4 font-mono font-extrabold text-orange-400">3 300 грн</td>
+                                    <td id="tblCostB" class="py-3.5 px-4 font-mono font-extrabold text-sky-400">4 520 грн</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ІНТЕРАКТИВНИЙ ГРАФІК ЕФЕКТИВНОСТІ (SVG) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Крива ефективності Citroën C-Elysée 1.6</h3>
+                        <p class="text-xs text-slate-400">Залежність витрати пального (л/100 км) та реального часу в дорозі від крейсерської швидкості</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs">
+                        <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-3 h-1 bg-emerald-400 rounded-full"></span> Витрата (л/100)</span>
+                        <span class="flex items-center gap-1.5 text-sky-400"><span class="w-3 h-1 bg-sky-400 rounded-full"></span> Час (год)</span>
+                    </div>
+                </div>
+
+                <!-- Адаптивний контейнер для графіка -->
+                <div class="w-full h-64 sm:h-72 relative bg-slate-950/70 rounded-xl border border-slate-800/80 p-2">
+                    <svg id="efficiencyChart" class="w-full h-full overflow-visible" viewBox="0 0 700 240" preserveAspectRatio="none"></svg>
+                </div>
+                <div class="flex justify-between items-center mt-2.5 text-[11px] text-slate-400">
+                    <span>* Крива враховує поточну вагу пасажирів, багажу та стан кондиціонера (A/C).</span>
+                    <span class="font-mono text-sky-400">Оптимум: 80–95 км/год</span>
+                </div>
+            </div>
+
+            <!-- ПІДСУМКОВИЙ БЛОК ДАНИХ ПРО МАРШРУТ В КІНЦІ -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-925 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-white">Підсумкові дані про маршрут</h3>
+                    </div>
+                    <span id="summaryRouteName" class="text-xs font-mono text-slate-400">Харків — Львів • 1 025 км</span>
+                </div>
+
+                <!-- Режим одного авто -->
+                <div id="summarySingleBlock" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-slate-400 mb-1">Загальний час у дорозі</div>
+                            <div id="summaryTotalTime" class="font-mono text-2xl font-extrabold text-sky-400">13г 45хв</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Включно з трафіком, зупинками та АЗС</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-slate-400 mb-1">Витрачено пального загалом</div>
+                            <div id="summaryTotalFuel" class="font-mono text-2xl font-extrabold text-emerald-400">58.4 л</div>
+                            <div id="summaryFuelTypeNote" class="text-[11px] text-slate-500 mt-0.5">Бензин А-95 на весь маршрут</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Режим порівняння А vs Б -->
+                <div id="summaryCompareBlock" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-slate-950/90 border border-orange-500/30 rounded-xl p-4">
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-orange-400 mb-2">
+                            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                            <span>Авто А (<span id="sumCmpSpeedA">90</span> км/год)</span>
+                        </div>
+                        <div class="flex justify-between items-baseline border-b border-slate-800/80 pb-2 mb-2">
+                            <span class="text-xs text-slate-400">Загальний час у дорозі:</span>
+                            <span id="sumCmpTimeA" class="font-mono text-lg font-extrabold text-white">13г 45хв</span>
+                        </div>
+                        <div class="flex justify-between items-baseline">
+                            <span class="text-xs text-slate-400">Витрачено пального:</span>
+                            <span id="sumCmpFuelA" class="font-mono text-lg font-extrabold text-emerald-400">58.4 л</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-sky-500/30 rounded-xl p-4">
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-sky-400 mb-2">
+                            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                            <span>Авто Б (<span id="sumCmpSpeedB">130</span> км/год)</span>
+                        </div>
+                        <div class="flex justify-between items-baseline border-b border-slate-800/80 pb-2 mb-2">
+                            <span class="text-xs text-slate-400">Загальний час у дорозі:</span>
+                            <span id="sumCmpTimeB" class="font-mono text-lg font-extrabold text-white">11г 00хв</span>
+                        </div>
+                        <div class="flex justify-between items-baseline">
+                            <span class="text-xs text-slate-400">Витрачено пального:</span>
+                            <span id="sumCmpFuelB" class="font-mono text-lg font-extrabold text-sky-400">80.0 л</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // СТАН ДОДАТКУ ТА ФІЗИЧНІ КОНСТАНТИ CITROËN C-ELYSÉE 1.6 VTi (EC5, 115 к.с.)
+        // =========================================================================
+        const CAR_SPECS = {
+            curbWeight: 1165,      // Споряджена маса авто з рідинами, кг
+            tankCapacity: 50,      // Повний об'єм бензобака, л
+            usableTank: 45,        // Корисний об'єм бензобака до резерву (50 - 5 л)
+            lpgCapacity: 42,       // Повний об'єм тороїдального балона ГБО, л
+            usableLpg: 34,         // Корисний об'єм газу (відсікач 80% ≈ 34 л)
+            rpmPerKmh5th: 28.0,    // Передавальне відношення на 5-й передачі (90 км/год = 2520 об/хв, 130 км/год = 3640 об/хв)
+            refuelTimeMin: 15      // Середній час заїзду на АЗС, заправки та оплати (15 хв)
+        };
+
+        const state = {
+            mode: 'single',        // 'single' або 'compare'
+            distance: 1025,        // км
+            routeName: 'Харків — Львів',
+            speedA: 90,            // км/год
+            speedB: 130,           // км/год
+            roadCondition: 'ukraine', // 'ideal', 'ukraine', 'heavy'
+            stopsCount: 2,
+            stopDuration: 20,      // хв
+            passengers: 1,         // по 75 кг кожен
+            cargoWeight: 20,       // кг
+            acOn: false,           // кондиціонер
+            drivingStyle: 'normal',// 'eco', 'normal', 'sport'
+            fuelType: 'a95',       // 'a95', 'a95p', 'lpg'
+            fuelPrice: 58.0        // грн/л
+        };
+
+        // =========================================================================
+        // ДИНАМІЧНЕ ЗАПОВНЕННЯ ДОРІЖОК УСІХ ПОВЗУНКІВ
+        // =========================================================================
+        function updateSliderTrack(sliderEl, fillColor = '#f97316') {
+            if (!sliderEl) return;
+            const min = parseFloat(sliderEl.min) || 0;
+            const max = parseFloat(sliderEl.max) || 100;
+            const val = parseFloat(sliderEl.value) || 0;
+            const percent = Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100));
+            sliderEl.style.background = `linear-gradient(to right, ${fillColor} 0%, ${fillColor} ${percent}%, #334155 ${percent}%, #334155 100%)`;
+        }
+
+        function refreshAllSliders() {
+            updateSliderTrack(document.getElementById('distanceSlider'), '#f97316');
+            updateSliderTrack(document.getElementById('speedASlider'), '#f97316');
+            updateSliderTrack(document.getElementById('speedBSlider'), '#38bdf8');
+            updateSliderTrack(document.getElementById('cargoSlider'), '#f97316');
+            updateSliderTrack(document.getElementById('fuelPriceSlider'), '#f97316');
+        }
+
+        // =========================================================================
+        // ІНЖЕНЕРНА МОДЕЛЬ РОЗРАХУНКУ ПОЇЗДКИ
+        // =========================================================================
+        function calculateTrip(cruiseSpeed) {
+            // 1. Розрахунок маси автомобіля (для ГБО +35 кг за балон та обладнання)
+            const passengersWeight = state.passengers * 75;
+            const lpgEquipmentWeight = state.fuelType === 'lpg' ? 35 : 0;
+            const totalMass = CAR_SPECS.curbWeight + passengersWeight + state.cargoWeight + lpgEquipmentWeight;
+            const extraMass = totalMass - (CAR_SPECS.curbWeight + 75);
+
+            // 2. Оберти двигуна на 5-й передачі
+            const rpm = Math.round(cruiseSpeed * CAR_SPECS.rpmPerKmh5th);
+
+            // 3. Базова крива витрати пального на трасі для C-Elysée 1.6 VTi (бензин А-95, без A/C, 1 водій)
+            const vDiff = Math.max(0, cruiseSpeed - 75);
+            let baseConsumption = 5.15 + 0.000185 * Math.pow(vDiff, 2) + (cruiseSpeed < 75 ? (75 - cruiseSpeed) * 0.012 : 0);
+
+            // 4. Вплив маси (кожні додаткові 100 кг додають ~0.22 л/100 км)
+            const massPenalty = (extraMass / 100) * 0.22;
+
+            // 5. Вплив кондиціонера (A/C): +0.55..0.75 л/100 км залежно від швидкості
+            let acPenalty = 0;
+            if (state.acOn) {
+                acPenalty = 0.52 + (90 / cruiseSpeed) * 0.14;
+            }
+
+            // 6. Вплив стилю водіння та обгонів
+            let styleMultiplier = 1.0;
+            if (state.drivingStyle === 'eco') styleMultiplier = 0.94;
+            if (state.drivingStyle === 'sport') styleMultiplier = 1.13;
+
+            // 7. Вплив дорожніх умов на витрату та середню швидкість
+            let trafficSpeedFactor = 0.80;
+            let trafficFuelFactor = 1.04;
+            if (state.roadCondition === 'ideal') {
+                trafficSpeedFactor = cruiseSpeed <= 110 ? 0.94 : Math.max(0.89, 0.94 - (cruiseSpeed - 110) * 0.0008);
+                trafficFuelFactor = 0.98;
+            } else if (state.roadCondition === 'ukraine') {
+                trafficSpeedFactor = cruiseSpeed <= 90 ? 0.83 : Math.max(0.73, 0.83 - (cruiseSpeed - 90) * 0.0018);
+                trafficFuelFactor = 1.04;
+            } else if (state.roadCondition === 'heavy') {
+                trafficSpeedFactor = cruiseSpeed <= 90 ? 0.71 : Math.max(0.61, 0.71 - (cruiseSpeed - 90) * 0.0022);
+                trafficFuelFactor = 1.11;
+            }
+
+            // Підсумкова витрата для бензину
+            let consumption = (baseConsumption + massPenalty + acPenalty) * styleMultiplier * trafficFuelFactor;
+
+            // Корекція під тип пального та об'єм бака/балона
+            let usableFuelVolume = CAR_SPECS.usableTank;
+            if (state.fuelType === 'a95p') {
+                consumption *= 0.98;
+            } else if (state.fuelType === 'lpg') {
+                consumption *= 1.16;
+                usableFuelVolume = CAR_SPECS.usableLpg;
+            }
+
+            // 8. Загальне пальне, вартість, запас ходу та дозаправки
+            const totalLiters = (state.distance / 100) * consumption;
+            const totalCost = totalLiters * state.fuelPrice;
+            const costPerPerson = totalCost / state.passengers;
+            const rangeOnTank = Math.round((usableFuelVolume / consumption) * 100);
+
+            const refuelsNeeded = Math.max(0, Math.floor((totalLiters - 0.1) / usableFuelVolume));
+
+            // 9. Розрахунок часу
+            const pureHours = state.distance / cruiseSpeed;
+            const effectiveAvgSpeed = cruiseSpeed * trafficSpeedFactor;
+            const driveHoursWithTraffic = state.distance / effectiveAvgSpeed;
+
+            const plannedStopsMinutes = state.stopsCount * state.stopDuration;
+            const refuelStopsMinutes = refuelsNeeded * CAR_SPECS.refuelTimeMin;
+            const totalStopsHours = (plannedStopsMinutes + refuelStopsMinutes) / 60;
+
+            const totalRealHours = driveHoursWithTraffic + totalStopsHours;
+
+            return {
+                cruiseSpeed,
+                totalMass,
+                rpm,
+                consumption,
+                loadPenalty: massPenalty + acPenalty,
+                totalLiters,
+                totalCost,
+                costPerPerson,
+                rangeOnTank,
+                refuelsNeeded,
+                usableFuelVolume,
+                pureHours,
+                effectiveAvgSpeed,
+                driveHoursWithTraffic,
+                totalStopsMinutes: plannedStopsMinutes + refuelStopsMinutes,
+                totalRealHours
+            };
+        }
+
+        // =========================================================================
+        // ДОПОМІЖНІ ФУНКЦІЇ ФОРМАТУВАННЯ
+        // =========================================================================
+        function formatHours(decimalHours) {
+            const totalMinutes = Math.round(decimalHours * 60);
+            const h = Math.floor(totalMinutes / 60);
+            const m = totalMinutes % 60;
+            if (h === 0) return `${m} хв`;
+            return `${h}г ${m < 10 ? '0' + m : m}хв`;
+        }
+
+        function formatMoney(num) {
+            return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        }
+
+        // =========================================================================
+        // ОНОВЛЕННЯ ІНТЕРФЕЙСУ
+        // =========================================================================
+        function updateUI() {
+            const resA = calculateTrip(state.speedA);
+            const resB = calculateTrip(state.speedB);
+
+            // Оновлення лейблів інпутів
+            document.getElementById('speedAVal').textContent = state.speedA;
+            document.getElementById('speedBVal').textContent = state.speedB;
+            document.getElementById('cargoVal').textContent = `${state.cargoWeight} кг`;
+
+            const passText = state.passengers === 1
+                ? '1 особа (Тільки водій • 75 кг)'
+                : `${state.passengers} особи (${state.passengers * 75} кг)`;
+            document.getElementById('passengersLabel').textContent = passText;
+
+            // Індикатор кондиціонера
+            const acIconBox = document.getElementById('acIconBox');
+            const acStatusText = document.getElementById('acStatusText');
+            if (state.acOn) {
+                acIconBox.className = 'w-9 h-9 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 flex items-center justify-center transition-colors';
+                acStatusText.textContent = 'Увімкнено (+0.55–0.75 л/100 км до витрати)';
+                acStatusText.className = 'text-[11px] text-cyan-400';
+            } else {
+                acIconBox.className = 'w-9 h-9 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center transition-colors';
+                acStatusText.textContent = 'Вимкнено (без додаткового навантаження)';
+                acStatusText.className = 'text-[11px] text-slate-400';
+            }
+
+            // Оновлення написів бака / балона ГБО
+            const isLpg = state.fuelType === 'lpg';
+            document.getElementById('headerSpecsBadge').textContent = isLpg
+                ? '115 к.с. • 5-МКПП • Балон ГБО 42 л'
+                : '115 к.с. • 5-МКПП • Бак 50 л';
+            document.getElementById('detailRangeLabel').textContent = isLpg
+                ? 'Запас ходу на 1 балоні (34 л*)'
+                : 'Запас ходу на 1 баку (45 л*)';
+            document.getElementById('tankFootnote').textContent = isLpg
+                ? '* Розрахунок дозаправок враховує 34 літри корисного об\'єму тороїдального балона ГБО (42 л з урахуванням відсікача 80%).'
+                : '* Розрахунок дозаправок враховує 45 літрів корисного об\'єму бака (50 л загальний об\'єм мінус 5 л недоторканного резерву).';
+            document.getElementById('tblRefLabel').textContent = isLpg
+                ? 'Дозаправок в дорозі (балон ГБО 42 л)'
+                : 'Дозаправок в дорозі (бак 50 л)';
+
+            // Оновлення головних карток (Режим Одного авто)
+            document.getElementById('resRealTime').textContent = formatHours(resA.totalRealHours);
+            document.getElementById('resPureTime').textContent = `Чистий: ${formatHours(resA.pureHours)}`;
+            document.getElementById('resConsumption').textContent = resA.consumption.toFixed(1);
+            document.getElementById('resTotalLiters').textContent = `Всього: ${resA.totalLiters.toFixed(1)} л`;
+            document.getElementById('resTotalCost').textContent = formatMoney(resA.totalCost);
+            document.getElementById('resCostPerPerson').textContent = `${formatMoney(resA.costPerPerson)} грн / особа`;
+            document.getElementById('resRpm').textContent = resA.rpm.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+            // Оцінка комфорту по обертах
+            const comfortEl = document.getElementById('resComfortLevel');
+            const rpmZoneEl = document.getElementById('rpmZoneLabel');
+            const rpmBarEl = document.getElementById('rpmBar');
+            const rpmPercent = Math.min(100, Math.max(15, ((resA.rpm - 1500) / 3300) * 100));
+            rpmBarEl.style.width = `${rpmPercent}%`;
+
+            if (resA.rpm <= 2750) {
+                comfortEl.textContent = 'Тихо та економічно';
+                comfortEl.className = 'text-[11px] text-emerald-400 mt-1';
+                rpmZoneEl.textContent = 'Економічна зона';
+                rpmZoneEl.className = 'font-semibold text-emerald-400';
+            } else if (resA.rpm <= 3400) {
+                comfortEl.textContent = 'Помірний шум двигуна';
+                comfortEl.className = 'text-[11px] text-sky-400 mt-1';
+                rpmZoneEl.textContent = 'Крейсерський режим';
+                rpmZoneEl.className = 'font-semibold text-sky-400';
+            } else {
+                comfortEl.textContent = 'Високі оберти, шумно';
+                comfortEl.className = 'text-[11px] text-amber-400 mt-1';
+                rpmZoneEl.textContent = 'Підвищене навантаження';
+                rpmZoneEl.className = 'font-semibold text-amber-400';
+            }
+
+            // Детальна телеметрія
+            document.getElementById('telemetryWeightBadge').textContent = `Повна маса: ${resA.totalMass.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} кг`;
+            document.getElementById('detailAvgSpeed').textContent = `${resA.effectiveAvgSpeed.toFixed(1)} км/год`;
+            document.getElementById('detailRange').textContent = `${resA.rangeOnTank} км`;
+            document.getElementById('detailRefuels').textContent = resA.refuelsNeeded === 0
+                ? (isLpg ? 'Не потрібні (вистачить балона)' : 'Не потрібні (вистачить бака)')
+                : `${resA.refuelsNeeded} АЗС (+${resA.refuelsNeeded * CAR_SPECS.refuelTimeMin} хв)`;
+            document.getElementById('detailDriveTime').textContent = formatHours(resA.driveHoursWithTraffic);
+            document.getElementById('detailStopsTime').textContent = `${resA.totalStopsMinutes} хв`;
+            document.getElementById('detailLoadPenalty').textContent = `+${resA.loadPenalty.toFixed(2)} л/100 км`;
+
+            // Оновлення панелі ПОРІВНЯННЯ (А vs Б)
+            document.getElementById('tblSpeedA').textContent = state.speedA;
+            document.getElementById('tblSpeedB').textContent = state.speedB;
+            document.getElementById('tblPureA').textContent = formatHours(resA.pureHours);
+            document.getElementById('tblPureB').textContent = formatHours(resB.pureHours);
+            document.getElementById('tblRealA').textContent = formatHours(resA.totalRealHours);
+            document.getElementById('tblRealB').textContent = formatHours(resB.totalRealHours);
+            document.getElementById('tblAvgA').textContent = `${resA.effectiveAvgSpeed.toFixed(1)} км/год`;
+            document.getElementById('tblAvgB').textContent = `${resB.effectiveAvgSpeed.toFixed(1)} км/год`;
+            document.getElementById('tblRpmA').textContent = `${resA.rpm} об/хв`;
+            document.getElementById('tblRpmB').textContent = `${resB.rpm} об/хв`;
+            document.getElementById('tblConsA').textContent = `${resA.consumption.toFixed(1)} л/100км`;
+            document.getElementById('tblConsB').textContent = `${resB.consumption.toFixed(1)} л/100км`;
+            document.getElementById('tblLitA').textContent = `${resA.totalLiters.toFixed(1)} л`;
+            document.getElementById('tblLitB').textContent = `${resB.totalLiters.toFixed(1)} л`;
+            document.getElementById('tblRefA').textContent = resA.refuelsNeeded;
+            document.getElementById('tblRefB').textContent = resB.refuelsNeeded;
+            document.getElementById('tblCostA').textContent = `${formatMoney(resA.totalCost)} грн`;
+            document.getElementById('tblCostB').textContent = `${formatMoney(resB.totalCost)} грн`;
+
+            // Різниця між Б та А
+            const timeDiffHours = resB.totalRealHours - resA.totalRealHours; // від'ємне, якщо Б швидше
+            const fuelDiffLiters = resB.totalLiters - resA.totalLiters;
+            const costDiffUah = resB.totalCost - resA.totalCost;
+
+            const absTimeDiff = Math.abs(timeDiffHours);
+            const signTime = timeDiffHours < 0 ? '-' : (timeDiffHours > 0 ? '+' : '');
+            document.getElementById('cmpTimeDiff').textContent = `${signTime}${formatHours(absTimeDiff)}`;
+            document.getElementById('cmpTimeDiff').className = timeDiffHours <= 0
+                ? 'font-mono text-xl font-extrabold text-emerald-400 mt-1'
+                : 'font-mono text-xl font-extrabold text-rose-400 mt-1';
+            document.getElementById('cmpTimeSub').textContent = timeDiffHours < 0
+                ? 'Авто Б приїде швидше'
+                : (timeDiffHours > 0 ? 'Авто Б приїде пізніше' : 'Однаковий час прибуття');
+
+            const signFuel = fuelDiffLiters >= 0 ? '+' : '';
+            document.getElementById('cmpFuelDiff').textContent = `${signFuel}${fuelDiffLiters.toFixed(1)} л`;
+            document.getElementById('cmpCostDiff').textContent = `${signFuel}${formatMoney(costDiffUah)} грн ${costDiffUah >= 0 ? 'переплати' : 'економії'}`;
+
+            if (Math.abs(timeDiffHours) >= 0.05 && ((timeDiffHours < 0 && costDiffUah > 0) || (timeDiffHours > 0 && costDiffUah < 0))) {
+                const pricePerSavedHour = Math.abs(costDiffUah / timeDiffHours);
+                document.getElementById('cmpHourPrice').textContent = `${formatMoney(pricePerSavedHour)} грн/год`;
+            } else {
+                document.getElementById('cmpHourPrice').textContent = '—';
+            }
+
+            // Оновлення підсумкового блоку даних про маршрут в кінці сторінки
+            const distFormatted = state.distance.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+            document.getElementById('summaryRouteName').textContent = `${state.routeName} • ${distFormatted} км`;
+            document.getElementById('summaryTotalTime').textContent = formatHours(resA.totalRealHours);
+            document.getElementById('summaryTotalFuel').textContent = `${resA.totalLiters.toFixed(1)} л`;
+            const fuelLabels = {
+                a95: 'Бензин А-95 на весь маршрут',
+                a95p: 'Бензин А-95+ на весь маршрут',
+                lpg: 'Газ (ГБО) на весь маршрут'
+            };
+            document.getElementById('summaryFuelTypeNote').textContent = fuelLabels[state.fuelType] || 'На весь маршрут';
+
+            document.getElementById('sumCmpSpeedA').textContent = state.speedA;
+            document.getElementById('sumCmpTimeA').textContent = formatHours(resA.totalRealHours);
+            document.getElementById('sumCmpFuelA').textContent = `${resA.totalLiters.toFixed(1)} л`;
+            document.getElementById('sumCmpSpeedB').textContent = state.speedB;
+            document.getElementById('sumCmpTimeB').textContent = formatHours(resB.totalRealHours);
+            document.getElementById('sumCmpFuelB').textContent = `${resB.totalLiters.toFixed(1)} л`;
+
+            // Оновлюємо градієнти всіх повзунків та перемальовуємо SVG-графік
+            refreshAllSliders();
+            renderChart();
+        }
+
+        // =========================================================================
+        // ПОБУДОВА ІНТЕРАКТИВНОГО SVG-ГРАФІКА
+        // =========================================================================
+        function renderChart() {
+            const svg = document.getElementById('efficiencyChart');
+            const width = 700;
+            const height = 240;
+            const padLeft = 45;
+            const padRight = 45;
+            const padTop = 20;
+            const padBottom = 30;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            const minSpeed = 60;
+            const maxSpeed = 170;
+            const speeds = [];
+            for (let s = minSpeed; s <= maxSpeed; s += 5) {
+                speeds.push(s);
+            }
+
+            const pointsData = speeds.map(s => calculateTrip(s));
+
+            // Межі осей
+            const minCons = 4.0;
+            const maxCons = Math.max(12.5, Math.ceil(Math.max(...pointsData.map(d => d.consumption)) + 0.5));
+            const maxTime = Math.ceil(Math.max(...pointsData.map(d => d.totalRealHours)) + 0.5);
+            const minTime = Math.max(0, Math.floor(Math.min(...pointsData.map(d => d.totalRealHours)) - 0.5));
+
+            const getX = (s) => padLeft + ((s - minSpeed) / (maxSpeed - minSpeed)) * plotW;
+            const getYCons = (c) => padTop + plotH - ((c - minCons) / (maxCons - minCons)) * plotH;
+            const getYTime = (t) => padTop + plotH - ((t - minTime) / (maxTime - minTime)) * plotH;
+
+            let svgContent = '';
+
+            // Горизонтальні лінії сітки та підписи осей
+            const steps = 4;
+            for (let i = 0; i <= steps; i++) {
+                const y = padTop + (plotH / steps) * i;
+                const consVal = (maxCons - ((maxCons - minCons) / steps) * i).toFixed(1);
+                const timeVal = (maxTime - ((maxTime - minTime) / steps) * i).toFixed(1);
+
+                svgContent += `<line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />`;
+                svgContent += `<text x="${padLeft - 8}" y="${y + 4}" fill="#34d399" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="end">${consVal}л</text>`;
+                svgContent += `<text x="${width - padRight + 8}" y="${y + 4}" fill="#38bdf8" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="start">${timeVal}г</text>`;
+            }
+
+            // Вертикальні мітки швидкості
+            [60, 80, 90, 110, 130, 150, 170].forEach(s => {
+                const x = getX(s);
+                svgContent += `<line x1="${x}" y1="${padTop}" x2="${x}" y2="${height - padBottom}" stroke="#1e293b" stroke-width="1" />`;
+                svgContent += `<text x="${x}" y="${height - 8}" fill="#64748b" font-size="11" font-family="JetBrains Mono, monospace" text-anchor="middle">${s}</text>`;
+            });
+
+            // Побудова кривої витрати пального (Зелена)
+            const consPath = pointsData.map((d, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(d.cruiseSpeed).toFixed(1)} ${getYCons(d.consumption).toFixed(1)}`).join(' ');
+            svgContent += `<path d="${consPath}" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+
+            // Побудова кривої часу в дорозі (Блакитна)
+            const timePath = pointsData.map((d, idx) => `${idx === 0 ? 'M' : 'L'} ${getX(d.cruiseSpeed).toFixed(1)} ${getYTime(d.totalRealHours).toFixed(1)}`).join(' ');
+            svgContent += `<path d="${timePath}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`;
+
+            // Маркер Авто А (Помаранчевий)
+            const curA = calculateTrip(state.speedA);
+            const xA = getX(state.speedA);
+            const yConsA = getYCons(curA.consumption);
+            const yTimeA = getYTime(curA.totalRealHours);
+
+            svgContent += `<line x1="${xA}" y1="${padTop}" x2="${xA}" y2="${height - padBottom}" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3 3" />`;
+            svgContent += `<circle cx="${xA}" cy="${yConsA}" r="5.5" fill="#f97316" stroke="#0f172a" stroke-width="2" />`;
+            svgContent += `<circle cx="${xA}" cy="${yTimeA}" r="5.5" fill="#f97316" stroke="#0f172a" stroke-width="2" />`;
+
+            // Маркер Авто Б (Блакитний, якщо ввімкнено порівняння)
+            if (state.mode === 'compare') {
+                const curB = calculateTrip(state.speedB);
+                const xB = getX(state.speedB);
+                const yConsB = getYCons(curB.consumption);
+                const yTimeB = getYTime(curB.totalRealHours);
+
+                svgContent += `<line x1="${xB}" y1="${padTop}" x2="${xB}" y2="${height - padBottom}" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 3" />`;
+                svgContent += `<circle cx="${xB}" cy="${yConsB}" r="6" fill="#38bdf8" stroke="#0f172a" stroke-width="2" />`;
+                svgContent += `<circle cx="${xB}" cy="${yTimeB}" r="6" fill="#38bdf8" stroke="#0f172a" stroke-width="2" />`;
+            }
+
+            svg.innerHTML = svgContent;
+        }
+
+        // =========================================================================
+        // ОБРОБНИКИ ПОДІЙ
+        // =========================================================================
+        function setMode(newMode) {
+            state.mode = newMode;
+            const btnSingle = document.getElementById('btnModeSingle');
+            const btnCompare = document.getElementById('btnModeCompare');
+            const speedBContainer = document.getElementById('speedBContainer');
+            const labelSpeedA = document.getElementById('labelSpeedA');
+            const singlePanel = document.getElementById('singleResultsPanel');
+            const comparePanel = document.getElementById('compareResultsPanel');
+            const summarySingleBlock = document.getElementById('summarySingleBlock');
+            const summaryCompareBlock = document.getElementById('summaryCompareBlock');
+
+            if (newMode === 'single') {
+                btnSingle.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-orange-500 text-white shadow';
+                btnCompare.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5';
+                speedBContainer.classList.add('hidden');
+                labelSpeedA.textContent = 'Крейсерська швидкість';
+                singlePanel.classList.remove('hidden');
+                comparePanel.classList.add('hidden');
+                summarySingleBlock.classList.remove('hidden');
+                summaryCompareBlock.classList.add('hidden');
+            } else {
+                btnCompare.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow flex items-center gap-1.5';
+                btnSingle.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white';
+                speedBContainer.classList.remove('hidden');
+                labelSpeedA.textContent = 'Авто А: Крейсерська швидкість';
+                singlePanel.classList.add('hidden');
+                comparePanel.classList.remove('hidden');
+                summarySingleBlock.classList.add('hidden');
+                summaryCompareBlock.classList.remove('hidden');
+            }
+            updateUI();
+        }
+
+        function selectRoute(km, name) {
+            state.distance = km;
+            state.routeName = name;
+            document.getElementById('distanceSlider').value = km;
+            document.getElementById('distanceInput').value = km;
+            document.getElementById('routeBadge').textContent = name;
+
+            document.querySelectorAll('.route-preset').forEach(btn => {
+                if (btn.textContent.includes(km.toString())) {
+                    btn.className = 'route-preset px-2.5 py-2 rounded-xl text-xs font-medium bg-orange-500/20 border border-orange-500 text-orange-300 transition text-center';
+                } else {
+                    btn.className = 'route-preset px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-slate-300 hover:border-slate-500 transition text-center';
+                }
+            });
+            updateUI();
+        }
+
+        function setPassengers(count) {
+            state.passengers = count;
+            document.querySelectorAll('.pass-btn').forEach((btn, idx) => {
+                if (idx + 1 === count) {
+                    btn.className = 'pass-btn py-2 rounded-xl text-xs font-bold bg-orange-500 text-white border border-orange-400 transition';
+                } else {
+                    btn.className = 'pass-btn py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:border-slate-500 transition';
+                }
+            });
+            updateUI();
+        }
+
+        function setDrivingStyle(style) {
+            state.drivingStyle = style;
+            const map = { eco: 0, normal: 1, sport: 2 };
+            document.querySelectorAll('.style-btn').forEach((btn, idx) => {
+                if (idx === map[style]) {
+                    btn.className = 'style-btn py-2 px-2 rounded-xl text-xs font-semibold bg-orange-500 text-white border border-orange-400 transition';
+                } else {
+                    btn.className = 'style-btn py-2 px-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 transition';
+                }
+            });
+            updateUI();
+        }
+
+        function onFuelTypeChange() {
+            const type = document.getElementById('fuelType').value;
+            state.fuelType = type;
+            const priceInput = document.getElementById('fuelPrice');
+            const priceSlider = document.getElementById('fuelPriceSlider');
+            if (type === 'a95') priceInput.value = '58.0';
+            if (type === 'a95p') priceInput.value = '61.5';
+            if (type === 'lpg') priceInput.value = '35.5';
+            priceSlider.value = priceInput.value;
+            state.fuelPrice = parseFloat(priceInput.value);
+            updateUI();
+        }
+
+        // Прив'язка слухачів подій до елементів форми
+        document.getElementById('distanceSlider').addEventListener('input', (e) => {
+            state.distance = parseInt(e.target.value, 10);
+            document.getElementById('distanceInput').value = state.distance;
+            document.getElementById('routeBadge').textContent = `Власний маршрут (${state.distance} км)`;
+            document.querySelectorAll('.route-preset').forEach(btn => {
+                btn.className = 'route-preset px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 border border-slate-700 text-slate-300 hover:border-slate-500 transition text-center';
+            });
+            updateUI();
+        });
+
+        document.getElementById('distanceInput').addEventListener('input', (e) => {
+            let val = parseInt(e.target.value, 10);
+            if (isNaN(val) || val < 1) return;
+            state.distance = Math.min(5000, val);
+            document.getElementById('distanceSlider').value = Math.min(2500, state.distance);
+            document.getElementById('routeBadge').textContent = `Власний маршрут (${state.distance} км)`;
+            updateUI();
+        });
+
+        document.getElementById('speedASlider').addEventListener('input', (e) => {
+            state.speedA = parseInt(e.target.value, 10);
+            updateUI();
+        });
+
+        document.getElementById('speedBSlider').addEventListener('input', (e) => {
+            state.speedB = parseInt(e.target.value, 10);
+            updateUI();
+        });
+
+        document.getElementById('roadCondition').addEventListener('change', (e) => {
+            state.roadCondition = e.target.value;
+            updateUI();
+        });
+
+        document.getElementById('stopsCount').addEventListener('change', (e) => {
+            state.stopsCount = parseInt(e.target.value, 10);
+            updateUI();
+        });
+
+        document.getElementById('stopDuration').addEventListener('change', (e) => {
+            state.stopDuration = parseInt(e.target.value, 10);
+            updateUI();
+        });
+
+        document.getElementById('cargoSlider').addEventListener('input', (e) => {
+            state.cargoWeight = parseInt(e.target.value, 10);
+            updateUI();
+        });
+
+        document.getElementById('acToggle').addEventListener('change', (e) => {
+            state.acOn = e.target.checked;
+            updateUI();
+        });
+
+        document.getElementById('fuelPrice').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val > 0) {
+                state.fuelPrice = Math.min(120, Math.max(20, val));
+                document.getElementById('fuelPriceSlider').value = state.fuelPrice;
+                updateUI();
+            }
+        });
+
+        document.getElementById('fuelPriceSlider').addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            state.fuelPrice = val;
+            document.getElementById('fuelPrice').value = val.toFixed(1);
+            updateUI();
+        });
+
+        // Первинний рендер після завантаження
+        window.addEventListener('DOMContentLoaded', () => {
+            updateUI();
+        });
+    </script>
+</body>
+</html>
